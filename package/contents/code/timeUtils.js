@@ -1,0 +1,44 @@
+.pragma library
+
+function _parseSecs(iso, now) {
+    return Math.floor((new Date(iso) - (now || new Date())) / 1000)
+}
+
+function formatTimeLeft(iso, now) {
+    if (!iso) return "\u2013"
+    let secs = _parseSecs(iso, now)
+    if (secs <= 0) return "now"
+    const d = Math.floor(secs / 86400); secs %= 86400
+    const h = Math.floor(secs / 3600);  secs %= 3600
+    const m = Math.floor(secs / 60)
+    if (d > 0) return d + "d " + h + "h"
+    if (h > 0) return h + "h " + m + "m"
+    return m > 0 ? m + " min" : "now"
+}
+
+function formatTimeLeftWeekly(iso, now) {
+    return formatTimeLeft(iso, now)
+}
+
+// locale: pass Qt.locale() from the calling QML file (not available in .pragma library)
+function formatResetDate(iso, locale) {
+    if (!iso) return "\u2013"
+    return new Date(iso).toLocaleDateString(locale, "MMM d")
+}
+
+function formatResetTime(iso, locale) {
+    if (!iso) return "\u2013"
+    const d = new Date(iso)
+    const timeStr = d.toLocaleTimeString(locale, "hh:mm")
+    if (d.toDateString() === new Date().toDateString()) return timeStr
+    return d.toLocaleDateString(locale, "MMM d") + " " + timeStr
+}
+
+function nextPollInterval(current, error) {
+    if (error === "http_429") return Math.min(current * 2, 30 * 60000)
+    return error ? current : 5 * 60000
+}
+
+function retryMinutes(deadline, now) {
+    return Math.max(0, Math.ceil((deadline - now) / 60000))
+}

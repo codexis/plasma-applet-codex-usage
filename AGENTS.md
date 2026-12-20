@@ -5,10 +5,9 @@ Communicate with the user in Russian.
 
 ## Project status
 
-The repository currently contains the agent tooling and license. The applet, data source,
-package ID, installation scripts and CI are still to be implemented. The layout below and
-the examples in the skills come from the sibling Plasma widget. Check the actual tree before
-running commands or reporting missing tests. Update this guide as the implementation lands.
+Codex Usage is a Plasma 6 widget with a synthetic offline source. Its package ID is
+`io.github.codexis.codexusage`. Keep installation and removal isolated to this ID.
+Real data is not connected yet.
 
 ## Agent tools
 
@@ -24,12 +23,12 @@ branch with `gh repo view --json defaultBranchRef` before selecting a review bas
 
 ## Architecture
 
-Use the following layout as a reference when building the plasmoid.
+The package is installed by `install.sh` using kpackagetool6.
 
 | Path | Responsibility |
 | --- | --- |
 | `package/metadata.json` | Package identity, version and author |
-| `package/contents/code/fetch_usage.py` | Retrieve Codex usage and emit one JSON object on stdout |
+| `package/contents/code/fetch_usage.py` | Generate mock usage and emit one JSON object on stdout |
 | `package/contents/code/usage.js` | Convert the response into display values |
 | `package/contents/code/timeUtils.js` | Format reset times and time remaining |
 | `package/contents/config/main.xml`, `config.qml` | KConfig XT schema and configuration pages |
@@ -40,10 +39,22 @@ Use the following layout as a reference when building the plasmoid.
 
 ### Data flow
 
-Confirm the Codex usage source, authentication requirements, available windows, units and reset
-timestamps before implementing the parser. Document the contract here with a sanitized example.
-Keep credentials out of logs, stdout, error messages, test fixtures and review documents.
-Use synthetic data in tests.
+The Python process prints a single JSON object. The display contract below is
+synthetic. Confirm the real source, authentication, windows, units and reset timestamps
+before connecting real data. Keep credentials out of output, tests, logs and documents.
+
+```json
+{
+  "five_hour": {"utilization": 47, "utilization_precise": 46.5, "resets_at": "2026-12-20T17:00:00+00:00"},
+  "seven_day": {"utilization": 82, "utilization_precise": 81.6, "resets_at": "2026-12-24T00:00:00+00:00"},
+  "extra_usage": {"is_enabled": true, "monthly_limit": 1700, "used_credits": 877, "utilization": 51.59, "currency": "EUR"}
+}
+```
+
+The arc uses precise percent, the label uses integer percent, and amounts are in cents.
+Resets fall on the next five-hour and seven-day boundaries measured from the Unix epoch.
+`CODEX_USAGE_MOCK` selects `loading`, `error`, `empty` or `rate_limit` (see README).
+An empty object maps to `no_data`. A reported zero is still a valid reading.
 
 Keep fetching separate from parsing and display. Handle missing data and errors explicitly.
 Avoid overlapping requests. Refresh countdowns locally without fetching usage each minute.
@@ -56,7 +67,7 @@ check the gauges in light and dark themes and in the compact panel view.
 
 ## Testing
 
-Once the corresponding suites exist, run them separately from the repository root.
+Run `npm ci` once, then run each suite separately from the repository root.
 
 ```bash
 python3 -m unittest discover tests/python
@@ -65,5 +76,5 @@ npm test
 ```
 
 Test parsing and formatting in both Node and Qt where engine behavior can differ.
-For a manual preview, use `plasmoidviewer -a ./package` once the package exists.
+For a manual preview, use `plasmoidviewer -a ./package`.
 Avoid reinstalling the widget or restarting the user's Plasma session during tests.

@@ -1,0 +1,357 @@
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.plasma5support as PlasmaCore
+import org.kde.plasma.plasmoid
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components 3.0 as PlasmaComponents3
+import "../code/timeUtils.js" as TimeUtils
+import "../code/usage.js" as Usage
+
+
+PlasmoidItem {
+    id: root
+
+    Kirigami.Theme.inherit: true
+    Kirigami.Theme.colorSet: Kirigami.Theme.Window
+
+    toolTipMainText: i18n("Codex Usage")
+    toolTipSubText: root.loaded
+        ? (root.extraPresent
+            ? i18n("Session: %1% · Weekly: %2% · Extra usage: %3%",
+                   root.percent5h,
+                   root.percent7d,
+                   Math.round(root.usageExtra * 100))
+            : i18n("Session: %1% · Weekly: %2%",
+                   root.percent5h,
+                   root.percent7d))
+        : (root.errorMsg || i18n("Loading…"))
+
+    // ── Size ────────────────────────────────────────────────────────────────
+    preferredRepresentation: fullRepresentation
+    Layout.minimumWidth: 580
+    Layout.minimumHeight: 220
+    Layout.preferredWidth: 720
+    Layout.preferredHeight: 300
+
+    // ── State ────────────────────────────────────────────────────────────────
+    property real usage5h:  0.0   // 0.0 – 1.0, utilization_precise: arc and color
+    property real usage7d:  0.0
+    property int  percent5h: 0    // utilization: integer label
+    property int  percent7d: 0
+    property string reset5h: ""
+    property string reset7d: ""
+    property string errorCode: ""
+    readonly property string errorMsg: {
+        switch (errorCode) {
+            case "": return ""
+            case "no_data": return i18n("No usage data")
+            case "parse error": return i18n("⚠  Could not read usage")
+            case "rate_limit": return i18n("⚠  Rate limited — retry in %1 min", root._rateLimitRetry)
+            default: return i18n("⚠  Could not load usage")
+        }
+    }
+    property bool   loaded:   false
+
+    property bool   extraPresent:  false
+    property bool   extraEnabled:  false
+    property real   usageExtra:    0.0
+    property real   extraLimit:    0.0
+    property real   extraUsed:     0.0
+    property string extraCurrency: ""
+
+    readonly property int kTickInterval:  60000   // 1 min
+
+    property int  _pollInterval: TimeUtils.nextPollInterval(0, "")
+    property int  _tick: 0               // cycles 0–1439, triggers time-label re-eval each minute
+    property bool _fetching: false       // guard against concurrent fetches
+    property double _retryAt: 0
+    readonly property int _rateLimitRetry: {
+        root._tick
+        return TimeUtils.retryMinutes(root._retryAt, Date.now())
+    }
+
+    readonly property var usageColorThresholds: ({
+        green: 0.7,
+        yellow: 0.75,
+        orange: 0.9
+    })
+
+    ThemeAdapter {
+        id: themeAdapter
+    }
+
+    function currencySymbol(code) {
+        if (code === "EUR") return "€"
+        if (code === "USD") return "$"
+        return code
+    }
+
+    function _extraAmount() {
+        return plasmoid.configuration.extraUsageDisplay === "remaining"
+            ? (root.extraLimit - root.extraUsed)
+            : root.extraUsed
+    }
+
+    function _formattedExtraAmountParts() {
+        const [intPart, fracPart = "00"] = _extraAmount().toFixed(2).split(".")
+        return { intPart, fracPart }
+    }
+
+    function computeExtraCenterText() {
+        if (!root.extraPresent) return ""
+        const { intPart } = _formattedExtraAmountParts()
+        return currencySymbol(root.extraCurrency) + intPart
+    }
+
+    function computeExtraCenterSubText() {
+        if (!root.extraPresent) return ""
+        const { intPart, fracPart } = _formattedExtraAmountParts()
+        if (Math.abs(parseInt(intPart, 10)) >= 100) return ""
+        return "." + fracPart
+    }
+
+    function computeExtraLimitText() {
+        if (!root.extraPresent) return ""
+        return "/ " + currencySymbol(root.extraCurrency) + root.extraLimit.toFixed(0)
+    }
+
+    function colorFor(pct) {
+        const thresholds = usageColorThresholds
+        if (pct < thresholds.green) return themeAdapter.green
+        if (pct < thresholds.yellow) return themeAdapter.yellow
+        if (pct < thresholds.orange) return themeAdapter.orange
+        return themeAdapter.red
+    }
+
+    function computeResetIn5h() {
+        root._tick  // read to establish reactive dependency; re-evaluates each minute
+        const locale = Qt.locale()
+        return plasmoid.configuration.session5hResetMode === "exactTime"
+            ? TimeUtils.formatResetTime(root.reset5h, locale)
+            : TimeUtils.formatTimeLeft(root.reset5h)
+    }
+
+    function computeResetIn7d() {
+        root._tick  // read to establish reactive dependency; re-evaluates each minute
+        const locale = Qt.locale()
+        return plasmoid.configuration.session1wResetMode === "timeLeft"
+            ? TimeUtils.formatTimeLeftWeekly(root.reset7d)
+            : TimeUtils.formatResetDate(root.reset7d, locale)
+    }
+
+    // ── DataSource — runs Python script via shell ─────────────────────────────
+    PlasmaCore.DataSource {
+        id: ds
+        engine: "executable"
+        connectedSources: []
+
+        onNewData: function(source, data) {
+            const out = (data["stdout"] || "").trim()
+            disconnectSource(source)
+            root._fetching = false
+            try {
+                const r = Usage.parseUsage(JSON.parse(out))
+                root._pollInterval = TimeUtils.nextPollInterval(root._pollInterval, r.error)
+                if (r.error === "http_429") {
+                    pollTimer.restart()
+                    root._retryAt = Date.now() + root._pollInterval
+                    root.errorCode = "rate_limit"
+                    root.loaded   = false
+                } else if (r.error) {
+                    root.errorCode = r.error
+                    root.loaded   = false
+                } else {
+                    root.usage5h   = r.session.value
+                    root.usage7d   = r.weekly.value
+                    root.percent5h = r.session.percent
+                    root.percent7d = r.weekly.percent
+                    root.reset5h   = r.session.resetsAt
+                    root.reset7d   = r.weekly.resetsAt
+                    if (r.extra !== null) {
+                        root.extraPresent  = true
+                        root.extraEnabled  = r.extra.enabled
+                        root.usageExtra    = r.extra.value
+                        root.extraLimit    = r.extra.limit
+                        root.extraUsed     = r.extra.used
+                        root.extraCurrency = r.extra.currency
+                    } else {
+                        root.extraPresent = false
+                    }
+                    root.errorCode    = ""
+                    root.loaded       = true
+                    root._retryAt = 0
+                    pollTimer.restart()
+                }
+            } catch(e) {
+                root.errorCode = "parse error"
+                root.loaded   = false
+            }
+        }
+    }
+
+    function doFetch() {
+        if (root._fetching) return
+        root._fetching = true
+        const script = decodeURIComponent(Qt.resolvedUrl("../code/fetch_usage.py").toString().replace(/^file:\/\//, ""))
+        // Shell-safe: wrap in single quotes and escape any embedded single quotes.
+        const escaped = script.replace(/'/g, "'\\''")
+        ds.connectSource("python3 '" + escaped + "'")
+    }
+
+    // ── Timers ───────────────────────────────────────────────────────────────
+    Timer {
+        id: pollTimer
+        interval: root._pollInterval
+        repeat:   true
+        running:  true
+        onTriggered: doFetch()
+    }
+
+    Timer {
+        interval: root.kTickInterval
+        repeat:   true
+        running:  true
+        onTriggered: {
+            root._tick = (root._tick + 1) % 1440
+        }
+    }
+
+    Component.onCompleted: doFetch()
+
+    // ── Full representation ──────────────────────────────────────────────────
+    fullRepresentation: Item {
+        id: card
+        anchors.fill: parent
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.topMargin:    Kirigami.Units.smallSpacing
+            anchors.leftMargin:   Kirigami.Units.gridUnit
+            anchors.rightMargin:  Kirigami.Units.gridUnit
+            anchors.bottomMargin: Kirigami.Units.gridUnit
+            spacing: Kirigami.Units.smallSpacing
+
+            // ── Header ───────────────────────────────────────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+
+                Rectangle {
+                    color: root.loaded ? themeAdapter.green : themeAdapter.subText
+                    Behavior on color { ColorAnimation { duration: 600 } }
+                    width: Kirigami.Units.smallSpacing; height: Kirigami.Units.smallSpacing; radius: width / 2
+                }
+
+                PlasmaComponents3.Label {
+                    color: themeAdapter.text
+                    font.pixelSize: Kirigami.Theme.defaultFont.pixelSize
+                    font.weight: Font.Medium
+                    font.family: themeAdapter.monoFamily
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: i18n("Codex Usage")
+                }
+
+                PlasmaComponents3.ToolButton {
+                    icon.name: "view-refresh"
+                    onClicked: doFetch()
+                }
+            }
+
+            // ── Rings row ────────────────────────────────────────────────────
+            RowLayout {
+                Layout.fillWidth:  true
+                Layout.fillHeight: true
+                spacing: Kirigami.Units.gridUnit
+
+                RingGauge {
+                    accent: root.colorFor(root.usage5h)
+                    errMode:  !root.loaded
+                    label:    i18n("Session")
+                    Layout.fillHeight: true
+                    Layout.fillWidth:  true
+                    percent:  root.percent5h
+                    resetIn:  root.computeResetIn5h()
+                    ringBg:   themeAdapter.ring
+                    subColor: themeAdapter.subText
+                    textColor: themeAdapter.text
+                    value:    root.usage5h
+                    visible:  plasmoid.configuration.showRing5h
+                }
+
+                Rectangle {
+                    color: themeAdapter.separator
+                    Layout.fillHeight: true
+                    width: 1
+                    visible: plasmoid.configuration.showRing5h && plasmoid.configuration.showRing7d
+                }
+
+                RingGauge {
+                    accent:    root.colorFor(root.usage7d)
+                    errMode:   !root.loaded
+                    label:     i18n("Weekly")
+                    Layout.fillHeight: true
+                    Layout.fillWidth: true
+                    percent:   root.percent7d
+                    resetIn:   root.computeResetIn7d()
+                    ringBg:    themeAdapter.ring
+                    subColor:  themeAdapter.subText
+                    textColor: themeAdapter.text
+                    value:     root.usage7d
+                    visible:   plasmoid.configuration.showRing7d
+                }
+
+                Rectangle {
+                    color: themeAdapter.separator
+                    Layout.fillHeight: true
+                    width: 1
+                    visible: (plasmoid.configuration.showRing5h || plasmoid.configuration.showRing7d)
+                             && root.extraPresent && plasmoid.configuration.showRingExtra
+                }
+
+                RingGauge {
+                    accent:            root.extraEnabled ? root.colorFor(root.usageExtra) : themeAdapter.subText
+                    centerOverride:    root.computeExtraCenterText()
+                    centerOverrideSub: root.computeExtraCenterSubText()
+                    errMode:           !root.loaded
+                    label:          i18n("Extra")
+                    Layout.fillHeight: true
+                    Layout.fillWidth:  true
+                    resetIn:        root.computeExtraLimitText()
+                    ringBg:         themeAdapter.ring
+                    subColor:       themeAdapter.subText
+                    textColor:      themeAdapter.text
+                    value:          root.usageExtra
+                    visible:        root.extraPresent && plasmoid.configuration.showRingExtra
+                }
+            }
+
+            // ── Error / status strip ─────────────────────────────────────────
+            PlasmaComponents3.Label {
+                color: themeAdapter.error
+                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                font.family: themeAdapter.monoFamily
+                Layout.fillWidth: true
+                text: root.errorMsg
+                visible: root.errorMsg !== ""
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+
+    // ── Compact representation (panel icon) ──────────────────────────────────
+    compactRepresentation: Item {
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.expanded = !root.expanded
+        }
+        PlasmaComponents3.Label {
+            anchors.centerIn: parent
+            color: root.loaded ? root.colorFor(root.usage5h) : themeAdapter.subText
+            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+            font.weight: Font.Bold
+            font.family: themeAdapter.monoFamily
+            text: root.loaded ? root.percent5h + "%" : "…"
+        }
+    }
+}

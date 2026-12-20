@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Codexis"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Shows simulated Codex usage as circular progress rings",
+        "Icon": "utilities-system-monitor",
+        "Id": "io.github.codexis.codexusage",
+        "License": "MIT",
+        "Name": "Codex Usage",
+        "Version": "1.0.0",
+        "Website": "https://github.com/codexis/plasma-applet-codex-usage"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

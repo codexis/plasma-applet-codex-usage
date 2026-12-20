@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="showRing5h" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showRing7d" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showRingExtra" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="session5hResetMode" type="String">
+            <default>exactTime</default>
+        </entry>
+        <entry name="session1wResetMode" type="String">
+            <default>timeLeft</default>
+        </entry>
+        <entry name="colorTheme" type="String">
+            <default>plasma</default>
+        </entry>
+        <entry name="customGreen" type="String">
+            <default>#22c55e</default>
+        </entry>
+        <entry name="customYellow" type="String">
+            <default>#f8da19</default>
+        </entry>
+        <entry name="customOrange" type="String">
+            <default>#ff7700</default>
+        </entry>
+        <entry name="customRed" type="String">
+            <default>#e40000</default>
+        </entry>
+        <entry name="extraUsageDisplay" type="String">
+            <default>spent</default>
+        </entry>
+    </group>
+</kcfg>

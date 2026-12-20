@@ -1,0 +1,26 @@
+{
+  "name": "plasma-applet-codex-usage",
+  "version": "1.0.0",
+  "description": "A KDE Plasma 6 plasmoid displaying simulated Codex usage as animated rings.",
+  "directories": {
+    "test": "tests/js"
+  },
+  "scripts": {
+    "test": "jest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codexis/plasma-applet-codex-usage.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/codexis/plasma-applet-codex-usage/issues"
+  },
+  "homepage": "https://github.com/codexis/plasma-applet-codex-usage#readme",
+  "devDependencies": {
+    "jest": "^30.3.0"
+  }
+}
