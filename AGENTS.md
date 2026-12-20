@@ -5,9 +5,9 @@ Communicate with the user in Russian.
 
 ## Project status
 
-Codex Usage is a Plasma 6 widget with a synthetic offline source. Its package ID is
+Codex Usage is a Plasma 6 widget for five-hour and weekly Codex limits. Its package ID is
 `io.github.codexis.codexusage`. Keep installation and removal isolated to this ID.
-Real data is not connected yet.
+Credits and extra usage are out of scope.
 
 ## Agent tools
 
@@ -28,7 +28,7 @@ The package is installed by `install.sh` using kpackagetool6.
 | Path | Responsibility |
 | --- | --- |
 | `package/metadata.json` | Package identity, version and author |
-| `package/contents/code/fetch_usage.py` | Generate mock usage and emit one JSON object on stdout |
+| `package/contents/code/fetch_usage.py` | Read Codex limits and emit one sanitized JSON object on stdout |
 | `package/contents/code/usage.js` | Convert the response into display values |
 | `package/contents/code/timeUtils.js` | Format reset times and time remaining |
 | `package/contents/config/main.xml`, `config.qml` | KConfig XT schema and configuration pages |
@@ -39,22 +39,22 @@ The package is installed by `install.sh` using kpackagetool6.
 
 ### Data flow
 
-The Python process prints a single JSON object. The display contract below is
-synthetic. Confirm the real source, authentication, windows, units and reset timestamps
-before connecting real data. Keep credentials out of output, tests, logs and documents.
+The Python process uses the CLI's ChatGPT sign-in and calls `account/rateLimits/read`
+on `codex app-server` over stdio. Keep credentials out of output, tests, logs and documents.
+Select `rateLimitsByLimitId.codex` or the legacy `rateLimits` for a missing or empty map.
+Identify windows by `windowDurationMins` (300 or 10080). Convert `resetsAt` from Unix
+seconds to UTC ISO 8601 and use the integer `usedPercent` for both arc and label.
 
 ```json
 {
-  "five_hour": {"utilization": 47, "utilization_precise": 46.5, "resets_at": "2026-12-20T17:00:00+00:00"},
-  "seven_day": {"utilization": 82, "utilization_precise": 81.6, "resets_at": "2026-12-24T00:00:00+00:00"},
-  "extra_usage": {"is_enabled": true, "monthly_limit": 1700, "used_credits": 877, "utilization": 51.59, "currency": "EUR"}
+  "five_hour": {"utilization": 47, "resets_at": "2026-12-20T17:00:00+00:00"},
+  "seven_day": {"utilization": 82, "resets_at": "2026-12-24T00:00:00+00:00"}
 }
 ```
 
-The arc uses precise percent, the label uses integer percent, and amounts are in cents.
-Resets fall on the next five-hour and seven-day boundaries measured from the Unix epoch.
-`CODEX_USAGE_MOCK` selects `loading`, `error`, `empty` or `rate_limit` (see README).
-An empty object maps to `no_data`. A reported zero is still a valid reading.
+Omit missing windows. An empty object maps to `no_data`. A reported zero is still valid.
+Use `CODEX_USAGE_MOCK=success` for offline development in a source checkout (see README
+for other scenarios). Installed packages must ignore this variable.
 
 Keep fetching separate from parsing and display. Handle missing data and errors explicitly.
 Avoid overlapping requests. Refresh countdowns locally without fetching usage each minute.

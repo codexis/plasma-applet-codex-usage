@@ -1,5 +1,3 @@
-.pragma library
-
 function _parseSecs(iso, now) {
     return Math.floor((new Date(iso) - (now || new Date())) / 1000)
 }
@@ -20,7 +18,7 @@ function formatTimeLeftWeekly(iso, now) {
     return formatTimeLeft(iso, now)
 }
 
-// locale: pass Qt.locale() from the calling QML file (not available in .pragma library)
+// The calling QML file supplies Qt.locale() for Qt's date and time formats.
 function formatResetDate(iso, locale) {
     if (!iso) return "\u2013"
     return new Date(iso).toLocaleDateString(locale, "MMM d")
@@ -36,7 +34,7 @@ function formatResetTime(iso, locale) {
 
 function nextPollInterval(current, error) {
     if (error === "http_429") return Math.min(current * 2, 30 * 60000)
-    return error ? current : 5 * 60000
+    return error && error !== "no_data" ? current : 5 * 60000
 }
 
 function retryMinutes(deadline, now) {

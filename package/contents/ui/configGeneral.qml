@@ -10,13 +10,11 @@ ColumnLayout {
 
     property string cfg_session5hResetMode
     property string cfg_session1wResetMode
-    property string cfg_extraUsageDisplay
     property bool   cfg_showRing5h
     property bool   cfg_showRing7d
-    property bool   cfg_showRingExtra
 
     RingConfigSection {
-        title: i18n("Session limit")
+        title: i18n("5-hour limit")
         Layout.topMargin: 0
         showEnabled: cfg_showRing5h
         mode: cfg_session5hResetMode
@@ -40,18 +38,5 @@ ColumnLayout {
         ]
         onShowToggled: (val) => cfg_showRing7d = val
         onModeSelected: (val) => cfg_session1wResetMode = val
-    }
-
-    RingConfigSection {
-        title: i18n("Extra usage")
-        showEnabled: cfg_showRingExtra
-        mode: cfg_extraUsageDisplay
-        subHeading: i18n("Display format")
-        options: [
-            { value: "spent",     label: i18n("Amount spent"),     example: i18n("e.g. €42.77 / €150") },
-            { value: "remaining", label: i18n("Amount remaining"),  example: i18n("e.g. €107 / €150")  }
-        ]
-        onShowToggled: (val) => cfg_showRingExtra = val
-        onModeSelected: (val) => cfg_extraUsageDisplay = val
     }
 }

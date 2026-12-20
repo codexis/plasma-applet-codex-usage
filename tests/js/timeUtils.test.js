@@ -2,10 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const jsPath = path.join(__dirname, '../../package/contents/code/timeUtils.js');
-let content = fs.readFileSync(jsPath, 'utf8');
-
-// Remove .pragma library for Node.js
-content = content.replace('.pragma library', '');
+const content = fs.readFileSync(jsPath, 'utf8');
 
 // Create a wrapper object to export functions
 const moduleWrapper = { exports: {} };
@@ -132,6 +129,7 @@ describe('rate limit retries', () => {
             expect(interval).toBe(minutes * minute);
         }
         expect(TimeUtils.nextPollInterval(interval, 'mock_error')).toBe(interval);
+        expect(TimeUtils.nextPollInterval(interval, 'no_data')).toBe(5 * minute);
         expect(TimeUtils.nextPollInterval(interval, '')).toBe(5 * minute);
     });
 

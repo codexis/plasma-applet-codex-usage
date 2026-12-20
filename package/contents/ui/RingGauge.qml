@@ -8,11 +8,10 @@ import org.kde.plasma.components 3.0 as PlasmaComponents3
 // Properties:
 //   value     – 0.0 to 1.0, length of the arc
 //   percent   – number shown in the centre, in percent (independent of value)
-//   label     – "session" / "weekly"
+//   label     – "5 hours" / "Weekly"
 //   accent    – arc color
 //   ringBg    – background ring color
 //   resetIn   – reset time string
-//   errMode   – show dashes instead of value
 //   subColor  – dim text color
 //   textColor – main text color
 
@@ -25,11 +24,8 @@ Item {
     property color  accent:        "#38bdf8"
     property color  ringBg:        "#1e2535"
     property string resetIn:       "–"
-    property bool   errMode:       false
     property color  subColor:      "#64748b"
     property color  textColor:     "#e2e8f0"
-    property string centerOverride:    ""   // when set, replaces the percentage in the center
-    property string centerOverrideSub: ""   // fractional part — rendered smaller + dimmer beside centerOverride
 
     // smooth value animation
     property real animValue: 0.0
@@ -96,7 +92,7 @@ Item {
                 ctx.stroke()
 
                 // ── Foreground arc ───────────────────────────────────────────
-                if (!gauge.errMode && gauge.animValue > 0) {
+                if (gauge.animValue > 0) {
                     const filledDeg = sweepDeg * gauge.animValue
 
                     // subtle glow
@@ -118,13 +114,12 @@ Item {
                 }
             }
 
-            // redraw when animated value / color / state changes
+            // redraw when animated value or color changes
             Connections {
                 target: gauge
                 function onAnimValueChanged() { canvas.requestPaint() }
                 function onAccentChanged()    { canvas.requestPaint() }
                 function onRingBgChanged()    { canvas.requestPaint() }
-                function onErrModeChanged()   { canvas.requestPaint() }
             }
 
             // ── Centre text overlay ──────────────────────────────────────────
@@ -132,40 +127,20 @@ Item {
                 anchors.centerIn: parent
                 spacing: 0
 
-                Item {
+                PlasmaComponents3.Label {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    implicitWidth:  mainLabel.implicitWidth + (subLabel.visible ? subLabel.implicitWidth : 0)
-                    implicitHeight: mainLabel.implicitHeight
+                    text: Math.round(gauge.animPercent) + "%"
+                    color: gauge.textColor
+                    font.pixelSize: gauge.gaugeFont(0.22, Kirigami.Theme.defaultFont.pixelSize)
+                    font.weight: Font.Bold
+                    font.family: gauge.monoFamily
 
-                    PlasmaComponents3.Label {
-                        id: mainLabel
-                        anchors.left: parent.left
-                        text: gauge.errMode ? "–" : (gauge.centerOverride !== "" ? gauge.centerOverride : Math.round(gauge.animPercent) + "%")
-                        color: gauge.errMode ? gauge.subColor : gauge.textColor
-                        font.pixelSize: gauge.gaugeFont(0.22, Kirigami.Theme.defaultFont.pixelSize)
-                        font.weight: Font.Bold
-                        font.family: gauge.monoFamily
-
-                        Behavior on color { ColorAnimation { duration: 800 } }
-                    }
-
-                    PlasmaComponents3.Label {
-                        id: subLabel
-                        anchors.left:     mainLabel.right
-                        anchors.baseline: mainLabel.baseline
-                        visible: !gauge.errMode && gauge.centerOverrideSub !== ""
-                        text: gauge.centerOverrideSub
-                        color: gauge.subColor
-                        font.pixelSize: gauge.gaugeFont(0.13, Kirigami.Theme.smallFont.pixelSize)
-                        font.weight: Font.Normal
-                        font.family: gauge.monoFamily
-                        opacity: 0.9
-                    }
+                    Behavior on color { ColorAnimation { duration: 800 } }
                 }
 
                 PlasmaComponents3.Label {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: gauge.errMode ? "" : gauge.resetIn
+                    text: gauge.resetIn
                     color: gauge.subColor
                     font.pixelSize: gauge.gaugeFont(0.10, Kirigami.Theme.smallFont.pixelSize)
                     font.weight: Font.Normal

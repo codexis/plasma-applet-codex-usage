@@ -89,6 +89,8 @@ TestCase {
             interval = TimeUtils.nextPollInterval(interval, "http_429")
             compare(interval, minutes * minute)
         }
+        compare(TimeUtils.nextPollInterval(interval, "network"), interval)
+        compare(TimeUtils.nextPollInterval(interval, "no_data"), 5 * minute)
         compare(TimeUtils.nextPollInterval(interval, ""), 5 * minute)
     }
 

@@ -7,7 +7,7 @@
             }
         ],
         "Category": "System Information",
-        "Description": "Shows simulated Codex usage as circular progress rings",
+        "Description": "Shows five-hour and weekly Codex usage as circular progress rings",
         "Icon": "utilities-system-monitor",
         "Id": "io.github.codexis.codexusage",
         "License": "MIT",

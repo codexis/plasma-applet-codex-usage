@@ -1,22 +1,52 @@
 # Codex Usage for KDE Plasma 6
 
-This preview uses **simulated data only**. It works offline without an account or a Codex installation. It never reads credentials.
+The rings show the **percentage used** of your five-hour and weekly Codex limits.
+The tooltip lists both used and remaining percentages. The compact panel shows the
+five-hour percentage or the weekly percentage if the five-hour ring is hidden or unavailable.
+A missing limit is hidden. A reported 0% remains visible.
 
-The Session and Weekly rings show 47% and 82%. The optional Extra ring shows €8.77 spent out of €17. Each ring can be hidden in **General**. Choose an exact reset time or date, a countdown, and whether Extra shows spent or remaining credit. **Appearance** offers system colors and custom colors for each usage level.
+## Setup
+
+Requires Plasma 6 with the `org.kde.plasma.plasma5support` QML module, Python 3.9+
+and Codex CLI 0.179.0 on the Plasma session's `PATH`. Older CLI versions are unsupported.
+Sign in with ChatGPT using `codex login`. The widget uses the CLI's current account.
+An API key alone does not provide these ChatGPT limits.
+
+In **General**, choose visible rings and exact reset times or countdowns.
+**Appearance** provides system colors and custom colors for each usage level.
+The widget refreshes at startup, every five minutes and on demand. Countdown labels
+update locally every minute. After HTTP 429 the automatic interval doubles to at most
+30 minutes and returns to five minutes after a successful read, even if it contains no supported windows.
+
+## Data source
+
+For each refresh, `fetch_usage.py` starts `codex app-server` over standard input and
+output and calls [account/rateLimits/read](https://developers.openai.com/codex/app-server/#6-rate-limits-chatgpt).
+Codex handles sign-in and credentials. Only the two readings or a predefined error
+code are sent to Plasma. The helper limits the exchange to 15 seconds.
+
+The helper selects `rateLimitsByLimitId.codex` or the legacy `rateLimits` snapshot
+when the map is absent or empty. It checks both `primary` and `secondary` for
+`windowDurationMins` of 300 or 10080. The arc and label use `usedPercent` directly.
+For example, 30% used corresponds to 70% left in Codex `/status`. The helper converts
+`resetsAt` from Unix seconds to UTC ISO 8601. Plasma displays the local reset time
+or a countdown and shows a dash if the reset is unavailable.
 
 ## Preview
 
-Requires Plasma 6 with the `org.kde.plasma.plasma5support` QML module and Python 3. Use `plasmoidviewer` from the Plasma SDK to preview a checkout. Resize the desktop widget to at least 580 × 220 if it starts small.
+Run `plasmoidviewer -a ./package` from a checkout for live data.
+For offline development, set `CODEX_USAGE_MOCK` explicitly in the source checkout.
+These previews skip Codex entirely. The installed widget ignores this variable.
 
 ```sh
-plasmoidviewer -a ./package
+CODEX_USAGE_MOCK=success plasmoidviewer -a ./package
 CODEX_USAGE_MOCK=loading plasmoidviewer -a ./package
 CODEX_USAGE_MOCK=error plasmoidviewer -a ./package
 CODEX_USAGE_MOCK=empty plasmoidviewer -a ./package
 CODEX_USAGE_MOCK=rate_limit plasmoidviewer -a ./package
 ```
 
-Loading delays the response by five seconds. Empty displays “No usage data”. A simulated rate limit doubles the five-minute refresh interval up to 30 minutes. Relaunch without the variable to see the normal response. The refresh button requests another sample and the countdown updates every minute.
+The sample shows 47% and 82%. Loading delays it by five seconds. Empty displays “No usage data”.
 
 ## Install or remove
 
