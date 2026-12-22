@@ -9,21 +9,17 @@ description: >
 
 # Tests
 
-Check the current tree first. The Plasma layout, test suites, CI and code examples below
-are reference patterns until implemented here. Apply only the relevant checks and
-report unavailable checks separately.
-
 Three suites, one per runtime, all in CI (`.github/workflows/tests.yml`):
 
 | Suite | Runner | Tests | Covers |
 | --- | --- | --- | --- |
-| Python | `unittest` (stdlib) | `tests/python/test_fetch_usage.py` | `package/contents/code/fetch_usage.py` |
+| Python | `unittest` (stdlib) | `tests/python/test_fetch_usage.py`, `tests/python/test_package.py` | `package/contents/code/fetch_usage.py`; `install.sh`, settings |
 | JS | Jest (Node) | `tests/js/timeUtils.test.js`, `tests/js/usage.test.js` | `package/contents/code/timeUtils.js`, `package/contents/code/usage.js` |
 | QML | Qt6 `qmltestrunner` | `tests/qml/tst_timeUtils.qml`, `tests/qml/tst_usage.qml` | both JS files again, in Qt's JS engine |
 
 No suite loads `main.qml`, `RingGauge.qml`, the config pages or `ThemeAdapter.qml` — they import
 Plasma modules that only exist inside a Plasma shell. Logic that needs a test belongs in
-`timeUtils.js` (time formatting), `usage.js` (reading the API response) — pure functions, both
+`timeUtils.js` (time formatting), `usage.js` (reading the output of the script) — pure functions, both
 engines — or `fetch_usage.py`, not in QML.
 
 ## Commands
@@ -31,11 +27,11 @@ engines — or `fetch_usage.py`, not in QML.
 | Command | What it does |
 | --- | --- |
 | `python3 -m unittest discover tests/python` | all Python tests |
-| `python3 -m unittest discover tests/python -k token` | Python tests whose name matches |
+| `python3 -m unittest discover tests/python -k timeout` | Python tests whose name matches |
 | `npm test` | all Jest tests (`jest`, from `package.json`) |
 | `npx jest -t formatResetTime` | Jest tests whose name matches |
 | `/usr/lib/qt6/bin/qmltestrunner -input tests/qml` | all QML tests (`tst_*.qml`), Qt6 runner, as in CI |
-| `make test` | all three, but `make test-js` runs `npm install` first and `make test-qml` calls bare `qmltestrunner` |
+| `make test` | all three; `make test-js` runs `npm ci` first, so don't use it in a copy with a linked `node_modules` |
 
 `unittest` and Jest exit non-zero on a failure, a wrong path or zero collected tests (`unittest`
 prints `NO TESTS RAN` and exits 5; Jest prints `No tests found` and exits 1), so a non-zero exit is
@@ -60,33 +56,26 @@ don't count the Qt5 failure as a result, and don't install packages. CI installs
 
 ## Python (`tests/python/test_fetch_usage.py`)
 
-Import the fetcher from `package/contents/code`. Patch the names the module actually
-uses, including constants computed at import time. Mock the Codex data source with
-synthetic responses. Cover missing data, invalid input and failures without reading
-real credentials or contacting a live service.
+The test adds `package/contents/code` to `sys.path` and imports `fetch_usage`. Tests never start the real
+`codex` and never read credentials: patch `fetch_usage.read_limits` for the parsing of a reply, and
+`fetch_usage.subprocess.Popen` for the exchange with `codex app-server`, its failures and the timeout.
 
-If the fetcher uses `MOCK_RESPONSE` in development, patch it to `None` when testing
-the real code path with a mocked data source. Test fixture loading separately.
-
-**Pin the exact stdout.** `main()` prints one JSON object, and `main.qml` switches on its `error`
-value — so the test asserts the exact string, not "something was printed":
+**Pin the exact stdout.** `main()` prints one JSON object, and `main.qml` switches on its `error` value, so
+the test asserts the exact text. `TestMain.output()` runs `main()` with a fixed clock and a cleared
+environment and returns the stdout:
 
 ```python
-@patch('fetch_usage.load_token', return_value="token")
-@patch('fetch_usage.fetch_usage')
-@patch('builtins.print')
-def test_main_http_500(self, mock_print, mock_fetch, mock_load):
-    mock_fetch.side_effect = urllib.error.HTTPError("url", 500, "Internal Server Error", {}, None)
-    fetch_usage.main()
-    mock_print.assert_called_once_with(json.dumps({"error": "http_500"}))
+@patch("fetch_usage.read_limits")
+def test_weekly_only(self, read):
+    read.return_value = {"rateLimits": {"secondary": {"windowDurationMins": 10080, "usedPercent": 0}}}
+    self.assertEqual(self.output(), '{"seven_day": {"utilization": 0}}\n')
 ```
 
-Network errors are simulated at the level `urlopen` raises them: `urllib.error.URLError(socket.gaierror())`
-for no network, `URLError(socket.timeout(...))` and a bare `TimeoutError()` for the two timeout
-paths. For `fetch_usage()` itself, patch `urllib.request.urlopen` and give the mock an `__enter__`
-that returns it (the code uses `with urlopen(...) as resp`).
+`CODEX_USAGE_MOCK` switches the script to mock data in a source checkout. `output()` clears it; pass a
+scenario (`self.output("success")`) to test the mock itself.
 
-`HTTPError(..., None)` emits a `ResourceWarning` on cleanup — noise, not a failure.
+`tests/python/test_package.py` runs `install.sh` against a stand-in `kpackagetool6` and checks that the
+settings of `main.xml` match the config pages.
 
 ## JS (`tests/js/*.test.js`)
 
@@ -132,19 +121,18 @@ as `locale`, anything that differs between engines.
 ## What isn't tested, and how to say so
 
 - **The widget itself** (`main.qml`, rings, config pages, theme). Check by hand:
-  `plasmoidviewer -a ./package` runs it from the checkout without installing. From the checkout the
-  script serves `dev/mock/response.json`, so editing the mock reaches states the real API rarely
-  gives such as an error, a missing usage window or zero usage. Restore it afterwards.
+  `plasmoidviewer -a ./package` runs it from the checkout without installing. `CODEX_USAGE_MOCK`
+  in front of it (`success`, `empty`, `rate_limit`, `loading`) reaches states the live source rarely gives.
   Look at both a light and a dark Plasma theme and at Custom Colors. **Don't run `install.sh` to
-  test** — it reinstalls the widget and restarts the user's `plasmashell`; that is the user's call.
+  test** — it replaces the user's installed widget; that is the user's call.
 - **The live Codex data source.** Test fixtures only establish how the widget handles
-  those inputs. Document the verified shape and units in `AGENTS.md` when available.
+  those inputs. The verified shape and units are in `AGENTS.md`, «Data flow».
 
 Report which checks ran and which remain unverified.
 
 ## Mutation check
 
-Run the suite in a temporary copy, change the value the test should guard, and confirm
+Run the suite in a copy of the tree (`.agents/review-context.md`, «Copy of the tree»), change the value the test should guard, and confirm
 the expected test fails. Discard only that copy, preserving all working-tree changes.
 
 ## Pitfalls

@@ -11,12 +11,15 @@ Credits and extra usage are out of scope.
 
 ## Agent tools
 
-Keep the shared skills under `.agents/skills/`. Claude Code uses the same files through
+Keep the skills of this repository under `.agents/skills/`. Claude Code uses the same files through
 the relative symlink `.claude/skills`. The project MCP configuration for IntelliJ IDEA is
 in `.codex/config.toml`.
 
 - `ide-diagnostic` checks the active file through IntelliJ IDEA.
 - `tests` covers writing and running Python, JavaScript and Qt 6 tests.
+
+`self-review` and `minimalism` are shared by all repositories and live in `~/.agents/skills/`. Their
+details for this one are in `.agents/review-context.md`, the review rules in `REVIEW.md`.
 
 Leave changes on the checked-out branch. Never create branches or push. Check the default
 branch with `gh repo view --json defaultBranchRef` before selecting a review base.
@@ -78,3 +81,31 @@ npm test
 Test parsing and formatting in both Node and Qt where engine behavior can differ.
 For a manual preview, use `plasmoidviewer -a ./package`.
 Avoid reinstalling the widget or restarting the user's Plasma session during tests.
+
+## Готовность задачи
+
+Read by the `do` skill (`~/.claude/skills/do`): what a task in this repo needs on top of the rules above.
+
+**Checks** — all green before the commit, each as its own call:
+
+```bash
+python3 -m unittest discover tests/python
+npm test
+/usr/lib/qt6/bin/qmltestrunner -input tests/qml
+```
+
+No Qt6 `qmltestrunner` on the machine: the summary says that the QML suite did not run. A change of the UI
+is checked with `plasmoidviewer -a ./package`; not checked — the summary says so. Never run `install.sh`
+as a check: it changes the user's installed widget.
+
+**Skills:** `tests` for tests.
+
+**Self-check:** before the commit, go over your own diff with the checklist of the `minimalism` skill
+(«What to look for» in `~/.agents/skills/minimalism/SKILL.md`, the details of this repo in
+`.agents/review-context.md`) without waiting for the user to run it. A fix after an audit or a review goes
+through it too. The result is one line of the report. What counts as a defect is in `REVIEW.md`.
+
+**Steps of this repo:**
+- A user-visible change gets a line in `CHANGELOG.md`.
+- A setting changes in three places at once: `main.xml`, `cfg_<key>` on the config page, the
+  `plasmoid.configuration.<key>` reads.
