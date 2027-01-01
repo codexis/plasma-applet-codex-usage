@@ -67,7 +67,7 @@ def read_limits():
         signal.alarm(TIMEOUT)
         try:
             request(server, "initialize", 1, {
-                "clientInfo": {"name": "codex_usage", "title": "Codex Usage", "version": "1.0.0"}
+                "clientInfo": {"name": "codex_usage", "title": "Codex Usage", "version": "1.0.0-beta.1"}
             })
             request(server, "initialized", None, {})
             return request(server, "account/rateLimits/read", 2, {"excludeResetCreditDetails": True})

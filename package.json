@@ -1,6 +1,6 @@
 {
   "name": "plasma-applet-codex-usage",
-  "version": "1.0.0",
+  "version": "1.0.0-beta.1",
   "description": "A KDE Plasma 6 plasmoid displaying five-hour and weekly Codex usage as animated rings.",
   "directories": {
     "test": "tests/js"

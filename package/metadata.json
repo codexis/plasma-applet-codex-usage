@@ -12,7 +12,7 @@
         "Id": "io.github.codexis.codexusage",
         "License": "MIT",
         "Name": "Codex Usage",
-        "Version": "1.0.0",
+        "Version": "1.0.0-beta.1",
         "Website": "https://github.com/codexis/plasma-applet-codex-usage"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
