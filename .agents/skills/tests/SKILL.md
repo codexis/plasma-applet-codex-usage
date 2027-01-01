@@ -74,7 +74,7 @@ def test_weekly_only(self, read):
 `CODEX_USAGE_MOCK` switches the script to mock data in a source checkout. `output()` clears it; pass a
 scenario (`self.output("success")`) to test the mock itself.
 
-`tests/python/test_package.py` runs `install.sh` against a stand-in `kpackagetool6` and checks that the
+`tests/python/test_package.py` runs `install.sh` against a stand-in `kpackagetool6`, `kquitapp6` and `kstart` and checks that the
 settings of `main.xml` match the config pages.
 
 ## JS (`tests/js/*.test.js`)

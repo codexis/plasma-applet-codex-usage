@@ -33,7 +33,8 @@ is named by symbol, not by line number, so that the references do not go stale.
 - The contract between `fetch_usage.py`, `usage.js` and `main.qml`: an error code changed on one side only
   (`statusText` and `nextPollInterval` switch on them), a window or a unit read differently. The shape is in
   `AGENTS.md`, «Data flow».
-- `install.sh` touching anything but this package ID, or a failed reinstall that leaves no working build.
+- `install.sh` touching anything but this package ID and the restart of `plasmashell`, or a failed reinstall
+  that leaves no working build.
 
 ## Nit
 

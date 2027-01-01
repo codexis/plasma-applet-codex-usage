@@ -73,10 +73,11 @@ cd plasma-applet-codex-usage
 ./install.sh
 ```
 
-Re-run the installer to replace an existing build. It leaves the running shell and other widgets alone.
+Re-run the installer to replace an existing build. It restarts `plasmashell` to load the new version:
+the panel and the desktop disappear for a moment, open windows stay.
 
 Choose **Add Widgets → Codex Usage** on the desktop or panel, or run `plasmawindowed io.github.codexis.codexusage`.
-If Plasma still shows the previous version after an update, restart `plasmashell` or log in again.
+After an update from a release file, restart `plasmashell` or log in again.
 
 To remove the widget:
 

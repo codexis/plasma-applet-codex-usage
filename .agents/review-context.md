@@ -44,7 +44,7 @@ python3 -m unittest discover tests/python
 npm test
 ```
 Never `npm install` or `npm ci` in the copy: the link leads to the real `node_modules`. `install.sh` is
-there for `test_package.py`, which runs it against a stand-in `kpackagetool6`.
+there for `test_package.py`, which runs it against a stand-in `kpackagetool6`, `kquitapp6` and `kstart`.
 
 ## Areas
 

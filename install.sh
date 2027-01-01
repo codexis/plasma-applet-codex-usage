@@ -24,6 +24,18 @@ reinstall() {
     rm -rf -- "$stage/previous"
 }
 
+restart_shell() {
+    # A running plasmashell keeps the old QML in memory. Quit it only if it can be started again.
+    if command -v kquitapp6 >/dev/null && command -v kstart >/dev/null; then
+        echo "Restarting plasmashell"
+        if kquitapp6 plasmashell; then
+            kstart plasmashell
+        fi
+    else
+        echo "Restart plasmashell or log in again to load the new version"
+    fi
+}
+
 case "${1:-}" in
     --remove)
         exec kpackagetool6 --type Plasma/Applet --remove "$APP_ID"
@@ -37,6 +49,7 @@ case "${1:-}" in
         fi
         echo "Add Widgets → Codex Usage"
         echo "To preview the installed widget, run plasmawindowed $APP_ID"
+        restart_shell
         ;;
     *)
         echo "Usage: $0 [--remove]" >&2

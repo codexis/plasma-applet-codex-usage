@@ -26,7 +26,8 @@ branch with `gh repo view --json defaultBranchRef` before selecting a review bas
 
 ## Architecture
 
-The package is installed by `install.sh` using kpackagetool6.
+The package is installed by `install.sh` using kpackagetool6. It then restarts `plasmashell`, which keeps
+the old QML in memory.
 
 | Path | Responsibility |
 | --- | --- |

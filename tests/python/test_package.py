@@ -29,6 +29,11 @@ if [ "$3" = --packageroot ]; then
 fi
 """)
             tool.chmod(0o755)
+            # Without the stand-ins the test would restart the real shell.
+            for name in ("kquitapp6", "kstart"):
+                (home / name).write_text('#!/bin/sh\necho "${0##*/} $*"\n')
+                (home / name).chmod(0o755)
+            restart = ["kquitapp6 plasmashell", "kstart plasmashell"]
             env = {"HOME": temp, "PATH": f"{temp}:/usr/bin:/bin", "XDG_DATA_HOME": f"{temp}/data"}
 
             def run(*args):
@@ -36,7 +41,9 @@ fi
 
             install = f"--type Plasma/Applet --install {ROOT}/package"
             remove = f"--type Plasma/Applet --remove {plugin['Id']}"
-            self.assertEqual(run()[0], install)
+            output = run()
+            self.assertEqual(output[0], install)
+            self.assertEqual(output[-2:], restart)
 
             packages = home / "data/plasma/plasmoids"
             codex = packages / plugin["Id"]
@@ -50,11 +57,12 @@ fi
             with self.assertRaises(subprocess.CalledProcessError) as failure:
                 run()
             self.assertEqual(failure.exception.returncode, 19)
+            self.assertNotIn("plasmashell", failure.exception.output)
             self.assertEqual((codex / "metadata.json").read_text(), "previous")
             self.assertEqual(set(packages.iterdir()), {codex, claude})
 
             del env["FAIL_INSTALL"]
-            run()
+            self.assertEqual(run()[-2:], restart)
             self.assertEqual(json.loads((codex / "metadata.json").read_text())["KPlugin"], plugin)
             self.assertEqual(set(packages.iterdir()), {codex, claude})
             self.assertEqual(run("--remove"), [remove])
