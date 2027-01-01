@@ -1,6 +1,9 @@
 # Codex Usage for KDE Plasma 6
 
-<!-- Screenshots go here: images/Screenshot_01.png, images/Screenshot_02.png -->
+<p>
+  <img src="images/Screenshot_01.png" width="49%" alt="Five-hour and weekly rings at 42% and 73% in the dark theme">
+  <img src="images/Screenshot_02.png" width="49%" alt="Five-hour and weekly rings at 78% and 95% in the light theme">
+</p>
 
 The rings show the **percentage used** of your five-hour and weekly Codex limits.
 The tooltip lists both used and remaining percentages. The compact panel shows the
