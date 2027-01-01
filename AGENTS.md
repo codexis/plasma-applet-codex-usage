@@ -82,7 +82,7 @@ Test parsing and formatting in both Node and Qt where engine behavior can differ
 For a manual preview, use `plasmoidviewer -a ./package`.
 Avoid reinstalling the widget or restarting the user's Plasma session during tests.
 
-## Готовность задачи
+## Definition of done
 
 Read by the `do` skill (`~/.claude/skills/do`): what a task in this repo needs on top of the rules above.
 
