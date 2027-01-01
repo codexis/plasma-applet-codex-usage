@@ -1,14 +1,18 @@
 # Codex Usage for KDE Plasma 6
 
+<!-- Screenshots go here: images/Screenshot_01.png, images/Screenshot_02.png -->
+
 The rings show the **percentage used** of your five-hour and weekly Codex limits.
 The tooltip lists both used and remaining percentages. The compact panel shows the
 five-hour percentage or the weekly percentage if the five-hour ring is hidden or unavailable.
 A missing limit is hidden. A reported 0% remains visible.
 
+This is an unofficial widget, not affiliated with OpenAI.
+
 ## Setup
 
 Requires Plasma 6 with the `org.kde.plasma.plasma5support` QML module, Python 3.9+
-and Codex CLI 0.179.0 on the Plasma session's `PATH`. Older CLI versions are unsupported.
+and Codex CLI 0.179.0 or newer (tested with 0.180.0) on the Plasma session's `PATH`.
 Sign in with ChatGPT using `codex login`. The widget uses the CLI's current account.
 An API key alone does not provide these ChatGPT limits.
 
@@ -50,16 +54,34 @@ The sample shows 47% and 82%. Loading delays it by five seconds. Empty displays 
 
 ## Install or remove
 
-Run from the repository root with `kpackagetool6` available.
+Both ways need `kpackagetool6`.
+
+From a release: download the `.plasmoid` file from
+[Releases](https://github.com/codexis/plasma-applet-codex-usage/releases), then:
 
 ```sh
+kpackagetool6 --type Plasma/Applet --install plasma-codex-usage-<version>.plasmoid
+```
+
+To update, use `--upgrade` instead of `--install`.
+
+From source:
+
+```sh
+git clone https://github.com/codexis/plasma-applet-codex-usage
+cd plasma-applet-codex-usage
 ./install.sh
 ```
 
-Choose **Add Widgets → Codex Usage** on the desktop or panel, or run `plasmawindowed io.github.codexis.codexusage`. Re-run the installer to replace an existing build. Reopen the widget if Plasma still shows the previous version. The script leaves the running shell and other widgets alone.
+Re-run the installer to replace an existing build. It leaves the running shell and other widgets alone.
+
+Choose **Add Widgets → Codex Usage** on the desktop or panel, or run `plasmawindowed io.github.codexis.codexusage`.
+If Plasma still shows the previous version after an update, restart `plasmashell` or log in again.
+
+To remove the widget:
 
 ```sh
-./install.sh --remove
+kpackagetool6 --type Plasma/Applet --remove io.github.codexis.codexusage
 ```
 
 ## Tests

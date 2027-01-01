@@ -52,7 +52,7 @@ command -v /usr/lib/qt6/bin/qmltestrunner
 Empty → the QML suite can't run here. Say so in the report («не измерялось: нет Qt6 qmltestrunner»),
 don't count the Qt5 failure as a result, and don't install packages. CI installs
 `qt6-declarative-dev-tools` and the `qml6-module-*` packages and runs headless under `xvfb-run`
-(`.github/workflows/tests.yml:44`); locally, with a display, the runner works without `xvfb-run`.
+(`.github/workflows/tests.yml`); locally, with a display, the runner works without `xvfb-run`.
 
 ## Python (`tests/python/test_fetch_usage.py`)
 
@@ -79,9 +79,9 @@ settings of `main.xml` match the config pages.
 
 ## JS (`tests/js/*.test.js`)
 
-`timeUtils.js` and `usage.js` are Qt `.pragma library` files, not CommonJS modules. The test reads it as text, strips
-the pragma and evaluates it with `new Function`, exporting functions **by an explicit list**
-(`tests/js/timeUtils.test.js:12`, `tests/js/usage.test.js:11`). A new public function must be added
+`timeUtils.js` and `usage.js` are Qt script files, not CommonJS modules. The test reads the file as text, strips
+the `.pragma library` of `usage.js` and evaluates it with `new Function`, exporting functions **by an explicit list**
+(`tests/js/timeUtils.test.js:9`, `tests/js/usage.test.js:11`). A new public function must be added
 to that list, or the test file fails with a `ReferenceError`.
 
 Consequences of that loader:

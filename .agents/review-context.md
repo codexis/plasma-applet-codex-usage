@@ -133,8 +133,8 @@ both the Jest and the QML suite, `i18n(...)`.
 - **`now` as a parameter.** `formatTimeLeft(iso, now)` takes the current time so tests can pin it;
   `formatResetTime` reads `new Date()` itself. A new function that reads the clock internally is
   harder to test than it needs to be.
-- **Text is not translated.** `"now"`, `"min"`, `"d"`, `"h"` are literals in a pragma library, outside
-  `i18n`. A branch adding words here is adding untranslatable text.
+- **Text is not translated.** `"now"`, `"min"`, `"d"`, `"h"` are literals outside `i18n`. A branch
+  adding words here is adding untranslatable text.
 
 ### Settings (`package/contents/config/`, config pages)
 

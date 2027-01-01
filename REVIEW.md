@@ -43,7 +43,7 @@ is named by symbol, not by line number, so that the references do not go stale.
   page and the `plasmoid.configuration.<key>` reads. The same for a default repeated in
   `ThemeAdapter.qml`.
 - User-facing text without `i18n(...)`; a colour outside `ThemeAdapter` and `Kirigami.Theme`.
-- `timeUtils.js` or `usage.js` without `.pragma library` on the first line.
+- `usage.js` without `.pragma library` on the first line.
 - Docs left behind: a user-visible change without `CHANGELOG.md`; a release whose `Version` in
   `package/metadata.json` differs from the changelog; architecture, settings or test commands without
   `AGENTS.md`; install or usage without `README.md`.
